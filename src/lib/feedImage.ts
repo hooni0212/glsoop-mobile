@@ -307,6 +307,7 @@ export function appendRenderedImageFormat(
 ) {
   const raw = String(imageUrl || "").trim();
   if (!raw) return raw;
+  if (raw.startsWith("data:image/")) return raw;
 
   try {
     const parsed = new URL(raw);

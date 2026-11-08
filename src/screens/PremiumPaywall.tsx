@@ -1,4 +1,5 @@
 import React from "react";
+import { UIUX_DEMO } from "@/demo/config";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams, usePathname } from "expo-router";
@@ -293,7 +294,7 @@ export default function PremiumPaywallScreen() {
     }
   }
 
-  if (!isPremiumIosSupported()) {
+  if (!isPremiumIosSupported() && !UIUX_DEMO) {
     const supportReason = getPremiumIosSupportReason();
     return (
       <SafeAreaView style={styles.safe}>

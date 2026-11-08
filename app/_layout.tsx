@@ -1,4 +1,5 @@
 import React from "react";
+import { initializeUiuxDemo } from "@/demo/config";
 import * as SplashScreen from "expo-splash-screen";
 import { getLoadedFonts, useFonts } from "expo-font";
 import { AuthGate } from "@/auth/AuthGate";
@@ -23,6 +24,7 @@ import { SafeAreaProvider, initialWindowMetrics } from "react-native-safe-area-c
 import { installTypographyDefaults } from "@/theme/installTypographyDefaults";
 
 installTypographyDefaults();
+initializeUiuxDemo();
 
 SplashScreen.preventAutoHideAsync().catch(() => {
   // 이미 스플래시 제어 중이면 무시

@@ -2,11 +2,13 @@
 
 # dependencies
 node_modules/
+/node_modules
 
 # Expo
 .expo/
 dist/
 web-build/
+web-dist/
 expo-env.d.ts
 
 # Native

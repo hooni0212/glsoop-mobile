@@ -6,6 +6,7 @@ import { apiGet, apiPost } from "@/lib/api";
 import { ApiError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { PREMIUM_ENTITLEMENT_KEY } from "@/services/entitlementService";
+import { UIUX_DEMO } from "@/demo/config";
 
 export const PREMIUM_IOS_SKUS = [
   "glsoop_premium_monthly",
@@ -298,6 +299,9 @@ async function fetchPremiumStoreProducts(skus: string[]) {
 
 export async function getPremiumPlans(): Promise<PremiumPlan[]> {
   const catalogPlans = await getPremiumCatalogPlans();
+  if (UIUX_DEMO) return catalogPlans.map(plan => ({ ...plan, storeProduct: null,
+    displayTitle: plan.title, displayDescription: plan.description,
+    displayPrice: plan.billingPeriod === "yearly" ? "₩11,000" : "₩1,100", availableInStore: false }));
   if (!isPremiumIosSupported() || catalogPlans.length === 0) {
     return catalogPlans.map((plan) => ({
       ...plan,

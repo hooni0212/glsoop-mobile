@@ -5,6 +5,8 @@ import { COOKIE_SESSION_TOKEN, getAuthToken } from "@/lib/authToken";
 import { getGlsoopClientHeaders } from "@/lib/clientContext";
 import { ApiError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
+import { UIUX_DEMO } from "@/demo/config";
+import { demoImageUrl, demoRequest } from "@/demo/localApi";
 
 type ApiOk<T> = { success: true; data: T };
 
@@ -169,6 +171,7 @@ function joinUrl(path: string) {
 }
 
 export function buildApiUrl(path: string) {
+  if (UIUX_DEMO) return demoImageUrl(path) ?? path;
   return joinUrl(path);
 }
 
@@ -230,6 +233,7 @@ async function parseApiResponse<T>(res: Response, context: { method: string; url
 }
 
 async function apiRequest<T>(path: string, options: RequestOptions): Promise<T> {
+  if (UIUX_DEMO) return await demoRequest(path, options.method, options.body) as T;
   const url = joinUrl(path);
   const { controller, clear } = withTimeout(options.timeoutMs ?? 12000);
 
@@ -298,6 +302,7 @@ export async function apiFormData<T>(
   options: { method?: "POST" | "PUT" | "PATCH"; timeoutMs?: number } = {}
 ): Promise<T> {
   const method = options.method ?? "POST";
+  if (UIUX_DEMO) throw new ApiError("이 체험에서는 파일 업로드를 지원하지 않아요.");
   const url = joinUrl(path);
   const { controller, clear } = withTimeout(options.timeoutMs ?? 30000);
 
