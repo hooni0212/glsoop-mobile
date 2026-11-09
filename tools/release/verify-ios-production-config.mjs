@@ -16,7 +16,8 @@ const EXPECTED = {
 const checkEnv = process.argv.includes("--check-env");
 
 function getExpoConfig() {
-  const raw = execFileSync("npx", ["expo", "config", "--type", "public", "--json"], {
+  // Public config omits permission strings injected by native config plugins.
+  const raw = execFileSync("npx", ["expo", "config", "--type", "introspect", "--json"], {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -34,7 +35,11 @@ const version = config?.version;
 const buildNumber = config?.ios?.buildNumber;
 const supportsTablet = config?.ios?.supportsTablet;
 const requireFullScreen = config?.ios?.requireFullScreen;
-const infoPlist = config?.ios?.infoPlist ?? {};
+const infoPlist = config?._internal?.modResults?.ios?.infoPlist;
+
+if (!infoPlist) {
+  fail("Generated iOS Info.plist is missing from Expo introspection.");
+}
 
 if (bundleIdentifier !== EXPECTED.bundleIdentifier) {
   fail(`ios.bundleIdentifier mismatch: expected ${EXPECTED.bundleIdentifier}, received ${bundleIdentifier ?? "(missing)"}`);
@@ -64,13 +69,40 @@ if (Object.prototype.hasOwnProperty.call(infoPlist, "NSUserTrackingUsageDescript
   fail("ios.infoPlist.NSUserTrackingUsageDescription must be removed unless ATT tracking is intentionally enabled.");
 }
 
-console.log("Verified Expo public config:");
+// Current flows select existing profile photos and save rendered writing images.
+// They do not capture audio/video, take photos, or request biometric authentication.
+for (const key of [
+  "NSMicrophoneUsageDescription",
+  "NSCameraUsageDescription",
+  "NSFaceIDUsageDescription",
+]) {
+  if (Object.prototype.hasOwnProperty.call(infoPlist, key)) {
+    fail(`Generated ios.infoPlist.${key} must be absent while the app does not use this resource.`);
+  }
+}
+
+for (const key of ["NSPhotoLibraryUsageDescription", "NSPhotoLibraryAddUsageDescription"]) {
+  if (typeof infoPlist[key] !== "string" || !infoPlist[key].trim()) {
+    fail(`Generated ios.infoPlist.${key} must explain the photo feature.`);
+  }
+}
+
+for (const [key, value] of Object.entries(infoPlist)) {
+  if (!key.endsWith("UsageDescription")) continue;
+  if (typeof value !== "string" || !value.trim() || /\$\(PRODUCT_NAME\)|^Allow .+ to access /i.test(value)) {
+    fail(`Generated ios.infoPlist.${key} contains an empty or default purpose string.`);
+  }
+}
+
+console.log("Verified Expo config and generated iOS Info.plist:");
 console.log(`- ios.bundleIdentifier=${bundleIdentifier}`);
 console.log(`- version=${version}`);
 console.log(`- ios.buildNumber=${buildNumber}`);
 console.log(`- ios.supportsTablet=${String(supportsTablet)}`);
 console.log(`- ios.requireFullScreen=${String(requireFullScreen)}`);
 console.log("- ios.infoPlist.NSUserTrackingUsageDescription=(absent)");
+console.log("- unused microphone/camera/Face ID purpose strings=(absent)");
+console.log("- photo selection/save purpose strings=(present, no default placeholders)");
 
 if (!checkEnv) {
   process.exit(0);

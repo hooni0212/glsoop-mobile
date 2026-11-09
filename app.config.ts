@@ -3,7 +3,7 @@ import type { ExpoConfig } from "expo/config";
 const baseConfig = require("./app.json").expo as ExpoConfig;
 
 // iOS buildNumber / Android versionCode를 한 곳에서 같이 관리합니다.
-const MOBILE_BUILD_NUMBER = 68;
+const MOBILE_BUILD_NUMBER = 69;
 const ADMOB_TEST_ANDROID_APP_ID = "ca-app-pub-3940256099942544~3347511713";
 const ADMOB_TEST_IOS_APP_ID = "ca-app-pub-3940256099942544~1458002511";
 const WIDGET_APP_GROUP_IDENTIFIER = "group.com.glsoop.app";
@@ -70,6 +70,9 @@ export default (): ExpoConfig => ({
       "expo-image-picker",
       {
         photosPermission: "프로필 사진을 선택하기 위해 사진 보관함 접근 권한이 필요합니다.",
+        // Profile photos come from the library; the app does not capture photos or audio.
+        cameraPermission: false,
+        microphonePermission: false,
       },
     ],
     [
