@@ -10,6 +10,7 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
+    "check:boundaries": "node scripts/check-code-boundaries.mjs",
     "bump:build": "node tools/release/bump-mobile-build-number.mjs",
     "bump:version": "node tools/release/bump-mobile-app-version.mjs",
     "check:version": "node tools/release/check-mobile-version.mjs",
