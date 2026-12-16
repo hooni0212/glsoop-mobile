@@ -22,7 +22,7 @@ import {
   buildDailyWritingPromptWritePath,
   getDailyWritingCampaignFocusSteps,
   type DailyWritingCampaignStatus,
-} from "@/features/writingCampaign/dailyWritingCampaign";
+} from "@/features/writingCampaign/model";
 import {
   fetchWritingEventStatus,
   fetchWritingEventPosts,

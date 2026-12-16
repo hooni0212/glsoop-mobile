@@ -3,7 +3,7 @@ import { StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 
 import { tokens } from "@/theme/tokens";
 
-import type { DailyWritingCampaignProgressStep } from "./dailyWritingCampaign";
+import type { DailyWritingCampaignProgressStep } from "./model";
 
 type DailyWritingCampaignStepperProps = {
   steps: DailyWritingCampaignProgressStep[];

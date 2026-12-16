@@ -19,7 +19,7 @@ import { useFeed } from "@/features/feed/useFeed";
 import {
   buildDailyWritingPromptWritePath,
   type DailyWritingCampaignStatus,
-} from "@/features/writingCampaign/dailyWritingCampaign";
+} from "@/features/writingCampaign/model";
 import { fetchWritingEventStatus } from "@/features/writingCampaign/writingEventPosts";
 import { buildAuthRoute } from "@/lib/authRedirect";
 import * as haptics from "@/lib/haptics";

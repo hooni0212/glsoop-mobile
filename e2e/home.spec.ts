@@ -155,6 +155,17 @@ test.describe("오늘과 읽기 흐름", () => {
     await expect(page).toHaveURL(/\/write/);
   });
 
+  test("서버가 글감을 종료하면 과거 로컬 글감을 대신 노출하지 않는다", async ({ page }) => {
+    await page.route("**/api/writing-events/**", (route) => route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({ ok: true, event: { active: false }, today_prompt: null }),
+    }));
+    await page.goto("/");
+    await expect(page.getByTestId("today-writing-prompt")).toBeVisible();
+    await expect(page.getByText("오늘을 붙잡는 문장")).toHaveCount(0);
+    await expect(page.getByTestId("today-start-writing")).toBeVisible();
+  });
+
   test("키보드로 핵심 행동을 탐색하면 포커스가 또렷하게 보인다", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByTestId("today-writing-prompt")).toBeVisible();

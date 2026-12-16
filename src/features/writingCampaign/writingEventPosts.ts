@@ -7,7 +7,7 @@ import {
   type DailyWritingCampaignProgressStep,
   type DailyWritingCampaignStatus,
   type DailyWritingPrompt,
-} from "./dailyWritingCampaign";
+} from "./model";
 
 export type WritingEventPost = {
   id: string;

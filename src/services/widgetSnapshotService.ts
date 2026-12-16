@@ -1,6 +1,6 @@
 import { NativeModules, Platform } from "react-native";
 
-import type { DailyWritingCampaignStatus } from "@/features/writingCampaign/dailyWritingCampaign";
+import type { DailyWritingCampaignStatus } from "@/features/writingCampaign/model";
 import { buildRenderedPostShareImageUrl } from "@/lib/feedImage";
 import { logger } from "@/lib/logger";
 import { normalizePostBackgroundTemplateId } from "@/lib/postBackgroundTemplates";

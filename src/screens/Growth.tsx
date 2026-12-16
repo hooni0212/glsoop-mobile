@@ -35,7 +35,7 @@ import {
   getDailyWritingCampaignProgressSteps,
   type DailyWritingCampaignProgressStep,
   type DailyWritingCampaignStatus,
-} from "@/features/writingCampaign/dailyWritingCampaign";
+} from "@/features/writingCampaign/model";
 import { toTimestampMs } from "@/lib/dateTime";
 import {
   useGuidedHelpTarget,
