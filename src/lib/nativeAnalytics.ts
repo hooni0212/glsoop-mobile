@@ -46,6 +46,14 @@ function getAnonymousId(): Promise<string> {
   return anonymousIdPromise;
 }
 
+// Optional signup context links this installation/session to server-confirmed
+// verification. It contains no email, credentials or authentication token.
+export async function getNativeAcquisitionContext() {
+  try {
+    return { anonymous_id: await getAnonymousId(), session_id: sessionId };
+  } catch { return undefined; }
+}
+
 function normalizeEventName(value: string): string | null {
   const normalized = value.trim().toLowerCase();
   return EVENT_NAME_PATTERN.test(normalized) ? normalized : null;

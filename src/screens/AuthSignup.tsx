@@ -1,4 +1,5 @@
 import React from "react";
+import { getNativeAcquisitionContext } from "@/lib/nativeAnalytics";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -194,6 +195,7 @@ export default function AuthSignup() {
 
     try {
       const res = await apiPost<SignupResponse>("/api/signup", {
+        analytics_context: await getNativeAcquisitionContext(),
         name,
         nickname,
         email,
