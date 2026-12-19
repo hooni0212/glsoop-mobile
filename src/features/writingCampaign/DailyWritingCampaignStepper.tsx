@@ -9,10 +9,11 @@ type DailyWritingCampaignStepperProps = {
   steps: DailyWritingCampaignProgressStep[];
   title?: string;
   style?: StyleProp<ViewStyle>;
+  recurring?: boolean;
 };
 
-function getStateLabel(step: DailyWritingCampaignProgressStep) {
-  if (step.state === "completed") return "완료";
+function getStateLabel(step: DailyWritingCampaignProgressStep, recurring: boolean) {
+  if (step.state === "completed") return recurring ? "지나온 글감" : "완료";
   if (step.state === "current") return "오늘";
   return "다음";
 }
@@ -25,6 +26,7 @@ export function DailyWritingCampaignStepper({
   steps,
   title,
   style,
+  recurring = false,
 }: DailyWritingCampaignStepperProps) {
   if (steps.length === 0) return null;
 
@@ -56,7 +58,7 @@ export function DailyWritingCampaignStepper({
                   ]}
                   numberOfLines={1}
                 >
-                  {getStateLabel(step)}
+                  {getStateLabel(step, recurring)}
                 </Text>
                 <View
                   style={[
@@ -72,7 +74,7 @@ export function DailyWritingCampaignStepper({
                       isCompleted && styles.circleTextCompleted,
                     ]}
                   >
-                    {isCompleted ? "✓" : step.day}
+                    {isCompleted && !recurring ? "✓" : step.day}
                   </Text>
                 </View>
                 <Text
@@ -82,7 +84,7 @@ export function DailyWritingCampaignStepper({
                   ]}
                   numberOfLines={1}
                 >
-                  {step.day}일차
+                  {step.day}{recurring ? "번째" : "일차"}
                 </Text>
               </View>
             </React.Fragment>

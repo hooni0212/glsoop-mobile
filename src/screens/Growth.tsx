@@ -245,7 +245,8 @@ export default function GrowthScreen() {
 
         const posts = await fetchWritingEventPosts(
           status.campaignKey,
-          WRITING_EVENT_POST_LIMIT
+          WRITING_EVENT_POST_LIMIT,
+          status.scheduleMode === "recurring" ? "current_cycle" : undefined
         );
         setWritingEventPosts(posts);
         setWritingEventPostsLoaded(true);
@@ -630,6 +631,7 @@ function WritingCampaignProjectCard({
   const writingProgressPercent = clampPercent((writtenDaysCount / status.totalDays) * 100);
   const writtenCountLabel = postsLoading ? "확인 중" : `${writtenDaysCount}편`;
   const writingProgressLabel = postsLoading ? "확인 중" : `${writingProgressPercent}%`;
+  const recurring = status.scheduleMode === "recurring";
 
   return (
     <View
@@ -639,28 +641,28 @@ function WritingCampaignProjectCard({
       <View style={styles.campaignSummaryCard}>
         <View style={styles.writingCampaignHeader}>
           <View style={styles.writingCampaignHeading}>
-            <Text style={styles.sectionLabel}>진행 중인 캠페인</Text>
+            <Text style={styles.sectionLabel}>{recurring ? "매일 이어 쓰는 기록" : "진행 중인 캠페인"}</Text>
             <Text style={styles.writingCampaignTitle}>{status.title}</Text>
             <Text style={styles.writingCampaignSubtitle}>{status.subtitle}</Text>
           </View>
           <View style={styles.writingCampaignBadge}>
-            <Text style={styles.writingCampaignBadgeText}>{status.currentDay}일차</Text>
-            <Text style={styles.writingCampaignBadgeSubText}>{status.remainingDays}일 남음</Text>
+            <Text style={styles.writingCampaignBadgeText}>{status.currentDay}{recurring ? "번째" : "일차"}</Text>
+            <Text style={styles.writingCampaignBadgeSubText}>{recurring ? "다시 이어져요" : `${status.remainingDays}일 남음`}</Text>
           </View>
         </View>
 
         <View style={styles.campaignMetricGrid}>
           <CampaignMetric label="작성한 글" value={writtenCountLabel} />
-          <CampaignMetric label="기간 진행률" value={`${status.progressPercent}%`} />
+          <CampaignMetric label={recurring ? "오늘의 글감" : "기간 진행률"} value={recurring ? `${status.currentDay}/${status.totalDays}` : `${status.progressPercent}%`} />
           <CampaignMetric label="글쓰기 달성률" value={writingProgressLabel} tone="primary" />
         </View>
 
         <View style={styles.campaignProgressGroup}>
-          <CampaignProgressRow
+          {!recurring && <CampaignProgressRow
             label="기간 진행률"
             value={`${status.progressPercent}%`}
             percent={status.progressPercent}
-          />
+          />}
           <CampaignProgressRow
             label="글쓰기 달성률"
             value={writingProgressLabel}
@@ -675,7 +677,7 @@ function WritingCampaignProjectCard({
           <View style={styles.todayPromptLabelRow}>
             <Ionicons name="leaf-outline" size={15} color={GROWTH_COLORS.green} />
             <Text style={styles.writingPromptMeta}>
-              {status.promptLabel} · {status.prompt.day}일차
+              {status.promptLabel} · {status.prompt.day}{recurring ? "번째" : "일차"}
             </Text>
           </View>
           <Text style={styles.todayPromptDayText}>오늘</Text>
@@ -688,7 +690,7 @@ function WritingCampaignProjectCard({
           onPress={onPress}
           style={({ pressed }) => [styles.writingCampaignCta, pressed && styles.pressed]}
           accessibilityRole="button"
-          accessibilityLabel={`${status.promptLabel} ${status.prompt.day}일차 주제로 글쓰기`}
+          accessibilityLabel={`${status.promptLabel}으로 글쓰기`}
           testID="growth-writing-campaign-write-btn"
         >
           <Text style={styles.writingCampaignCtaText}>이 글감으로 글쓰기</Text>
@@ -699,8 +701,8 @@ function WritingCampaignProjectCard({
       <View style={styles.calendarCard}>
         <View style={styles.calendarHeader}>
           <View>
-            <Text style={styles.sectionLabel}>이번 달 기록</Text>
-            <Text style={styles.calendarTitle}>조용히 쌓이는 30일의 문장</Text>
+            <Text style={styles.sectionLabel}>{recurring ? "이번 글감 기록" : "이번 달 기록"}</Text>
+            <Text style={styles.calendarTitle}>{recurring ? "글감은 끝나지 않고 다시 이어져요" : "조용히 쌓이는 30일의 문장"}</Text>
           </View>
           <Text style={styles.calendarCountText}>
             {postsLoading ? "확인 중" : `${writtenDaysCount}/${status.totalDays}`}

@@ -136,11 +136,11 @@ function normalizeWritingEventPost(input: unknown): WritingEventPost | null {
   };
 }
 
-export async function fetchWritingEventPosts(eventKey: string, limit = 12) {
+export async function fetchWritingEventPosts(eventKey: string, limit = 12, scope?: "current_cycle") {
   const encoded = encodeURIComponent(eventKey);
   const safeLimit = Math.max(1, Math.min(30, Math.floor(limit)));
   const res = await apiGet<WritingEventPostsResponse>(
-    `/api/writing-events/${encoded}/me/posts?limit=${safeLimit}`
+    `/api/writing-events/${encoded}/me/posts?limit=${safeLimit}${scope ? `&scope=${scope}` : ""}`
   );
 
   if (!res?.ok) {
@@ -180,7 +180,7 @@ export async function fetchWritingEventStatus(eventKey = DAILY_WRITING_CAMPAIGN_
   const status: DailyWritingCampaignStatus = {
     active: true,
     campaignKey,
-    title: toText(event.title, "글숲 한달 글쓰기 프로젝트"),
+    title: toText(event.title, "오늘의 글감"),
     subtitle: toText(event.subtitle),
     totalDays,
     currentDay,
@@ -194,6 +194,10 @@ export async function fetchWritingEventStatus(eventKey = DAILY_WRITING_CAMPAIGN_
     promptSetStartsLocalDate:
       toNullableText(event.prompt_set_starts_local_date ?? event.promptSetStartsLocalDate) ??
       undefined,
+    scheduleMode: event.schedule_mode === "recurring" ? "recurring" : "fixed",
+    cycleNumber: toPositiveNumber(event.cycle_number, 1),
+    cycleStartsLocalDate: toNullableText(event.cycle_starts_local_date) ?? undefined,
+    cycleEndsLocalDate: toNullableText(event.cycle_ends_local_date) ?? undefined,
     prompts: prompts.length > 0 ? prompts : [prompt],
     writePath: remoteWritePath,
   };

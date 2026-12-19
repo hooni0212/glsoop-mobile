@@ -639,6 +639,39 @@ test.describe("Growth 플로우", () => {
     await expect(page).toHaveURL(/\/posts\/campaign-post-day-1/);
   });
 
+  test("순환 글감은 이번 순환 기록을 요청하고 종료 안내를 표시하지 않는다", async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockGrowthApis(page);
+    let scoped = false;
+    await page.route("**/api/writing-events/**", async route => {
+      const url = new URL(route.request().url());
+      if (url.pathname.endsWith("/me/posts")) {
+        scoped = url.searchParams.get("scope") === "current_cycle";
+        return route.fulfill({ status: 200, contentType: "application/json",
+          body: JSON.stringify({ ok: true, posts: [] }) });
+      }
+      const fixture = writingEventStatusFixture();
+      return route.fulfill({ status: 200, contentType: "application/json",
+        body: JSON.stringify({ ...fixture, event: { ...fixture.event, title: "오늘의 글감",
+          schedule_mode: "recurring", cycle_number: 2,
+          cycle_starts_local_date: "2027-01-18", cycle_ends_local_date: "2027-02-16" } }) });
+    });
+    await setAuthToken(page, "mock-token-for-growth");
+    await page.goto("/growth");
+    await expect(page.getByTestId("growth-writing-campaign-calendar")).toBeVisible();
+    expect(scoped).toBe(true);
+    const card = page.getByTestId("growth-writing-campaign-card");
+    await expect(card).toContainText("다시 이어져요");
+    await expect(card).not.toContainText("일 남음");
+    await expect(card).not.toContainText("기간 진행률");
+    await card.screenshot({ path: testInfo.outputPath("recurring-growth.png") });
+    await activateByTestId(page, "growth-action-records");
+    await expect(page.getByTestId("growth-records-screen")).toBeVisible();
+    await expect(page.getByTestId("growth-records-writing-campaign-progress")).toContainText("오늘도 한 문장부터");
+    await expect(page.getByTestId("growth-records-writing-campaign-progress")).not.toContainText("남은 주제");
+    await page.getByTestId("growth-records-writing-campaign-progress").screenshot({ path: testInfo.outputPath("recurring-records.png") });
+  });
+
   test("dashboard 요청이 실패하면 fallback 데이터로 성장 홈을 유지한다", async ({ page }) => {
     await mockGrowthApis(page, { dashboardShouldFail: true });
     await setAuthToken(page, "mock-token-for-growth");

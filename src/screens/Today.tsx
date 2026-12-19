@@ -87,7 +87,8 @@ export default function TodayScreen() {
 
   const startWriting = React.useCallback(() => {
     haptics.selection();
-    void trackNativeUxEvent("today_prompt_start", {
+    const writePath = status ? buildDailyWritingPromptWritePath(status) : "/write";
+    void trackNativeUxEvent(status ? "today_prompt_start" : "write_start", {
       pagePath: "/today",
       properties: {
         authenticated: Boolean(token),
@@ -96,14 +97,11 @@ export default function TodayScreen() {
       },
     });
     if (!token) {
-      router.push(buildAuthRoute("/(auth)/login", "/write"));
+      // Preserve the server-selected prompt through login/signup as well.
+      router.push(buildAuthRoute("/(auth)/login", writePath));
       return;
     }
-    if (status) {
-      router.push(buildDailyWritingPromptWritePath(status) as never);
-      return;
-    }
-    router.push("/write");
+    router.push(writePath as never);
   }, [status, token]);
 
   const resumeDraft = React.useCallback(() => {
@@ -147,7 +145,9 @@ export default function TodayScreen() {
           <View style={styles.promptMetaRow}>
             <Text style={styles.eyebrow}>{status?.promptLabel ?? "오늘의 글감"}</Text>
             {status ? (
-              <Text style={styles.dayLabel}>{status.prompt.day}일차</Text>
+              <Text style={styles.dayLabel}>
+                {status.scheduleMode === "recurring" ? status.localDateKey : `${status.prompt.day}일차`}
+              </Text>
             ) : null}
           </View>
 

@@ -43,6 +43,10 @@ export type WritingEventStatus = {
   promptLabel: string;
   promptSetKey?: string | null;
   promptSetStartsLocalDate?: string;
+  scheduleMode?: "fixed" | "recurring";
+  cycleNumber?: number;
+  cycleStartsLocalDate?: string;
+  cycleEndsLocalDate?: string;
   prompts: WritingEventPrompt[];
   progressSteps?: WritingEventProgressStep[];
   writePath?: string;

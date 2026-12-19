@@ -381,14 +381,15 @@ function DailyWritingCampaignProgressCard({
   steps: ReturnType<typeof getDailyWritingCampaignFocusSteps>;
   onPressWrite: () => void;
 }) {
+  const recurring = status.scheduleMode === "recurring";
   return (
     <View style={styles.writingCampaignProgressCard} testID="growth-records-writing-campaign-progress">
       <View style={styles.writingCampaignProgressHeader}>
         <View style={styles.writingCampaignProgressHeading}>
           <Text style={styles.recordHeroLabel}>{status.title}</Text>
-          <Text style={styles.writingCampaignProgressTitle}>{status.currentDay}일차 진행 중</Text>
+          <Text style={styles.writingCampaignProgressTitle}>{recurring ? "오늘도 한 문장부터" : `${status.currentDay}일차 진행 중`}</Text>
           <Text style={styles.writingCampaignProgressText}>
-            {status.completedDays}개 글감을 지나 {status.promptLabel}을 쓰는 단계예요.
+            {recurring ? "글감은 매일 바뀌고, 마지막 글감 뒤에도 다시 이어져요." : `${status.completedDays}개 글감을 지나 ${status.promptLabel}을 쓰는 단계예요.`}
           </Text>
         </View>
         <View style={styles.writingCampaignProgressBadge}>
@@ -398,7 +399,7 @@ function DailyWritingCampaignProgressCard({
         </View>
       </View>
 
-      <View style={styles.writingCampaignProgressTrack}>
+      {!recurring && <View style={styles.writingCampaignProgressTrack}>
         <View
           style={[
             styles.writingCampaignProgressBar,
@@ -406,22 +407,23 @@ function DailyWritingCampaignProgressCard({
             { width: `${status.progressPercent}%` },
           ]}
         />
-      </View>
+      </View>}
 
       <DailyWritingCampaignStepper
         steps={steps}
-        title={`오늘 ${status.prompt.day}일차 진행 중`}
+        recurring={recurring}
+        title={recurring ? "지나온 글감과 다음 글감" : `오늘 ${status.prompt.day}일차 진행 중`}
       />
 
       <View style={styles.writingCampaignTodayBox}>
-        <Text style={styles.writingCampaignTodayMeta}>{status.promptLabel} · {status.prompt.day}일차</Text>
+        <Text style={styles.writingCampaignTodayMeta}>{status.promptLabel} · {recurring ? status.localDateKey : `${status.prompt.day}일차`}</Text>
         <Text style={styles.writingCampaignTodayTitle}>{status.prompt.title}</Text>
         <Text style={styles.writingCampaignTodayBody}>{status.prompt.body}</Text>
       </View>
 
       <View style={styles.writingCampaignProgressFooter}>
         <Text style={styles.writingCampaignProgressHint}>
-          남은 주제 {status.remainingDays}개
+          {recurring ? "매일 한 가지 글감으로 다시 만나요" : `남은 주제 ${status.remainingDays}개`}
         </Text>
         <Pressable
           onPress={onPressWrite}
