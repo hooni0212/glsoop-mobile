@@ -149,6 +149,31 @@ test.describe("오늘과 읽기 흐름", () => {
     await expect(page.getByTestId("fab-write")).toBeVisible();
   });
 
+  test("영어 UI 선택이 유지되고 작성한 글은 원문으로 표시된다", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.goto("/");
+
+    await page.getByRole("button", { name: "English" }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.getByText("A line for today")).toBeVisible();
+    await expect(page.getByText("오늘을 붙잡는 문장")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Write from today's prompt" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+    await page.reload();
+    await page.getByRole("tab", { name: "Read" }).click();
+    await expect(page.getByRole("button", { name: "For You" })).toBeVisible();
+    await page.getByRole("tab", { name: "My Book" }).click();
+    await expect(page.getByText("Recent writing")).toBeVisible();
+    await expect(page.getByText("여름 저녁의 기록")).toBeVisible();
+
+    await page.getByRole("tab", { name: "Today" }).click();
+    await page.getByRole("button", { name: "한국어" }).click();
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", "ko");
+    await expect(page.getByRole("tab", { name: "문집" })).toBeVisible();
+  });
+
   test("오늘의 글감에서 5분 쓰기를 시작한다", async ({ page }) => {
     await page.goto("/");
     await page.getByTestId("today-start-writing").click();
@@ -161,6 +186,9 @@ test.describe("오늘과 읽기 흐름", () => {
 
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "알림 열기" })).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "English" })).toBeFocused();
 
     await page.keyboard.press("Tab");
     const writeButton = page.getByTestId("today-start-writing");

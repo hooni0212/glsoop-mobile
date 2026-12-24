@@ -12,6 +12,7 @@ import { AppError } from "@/components/state/AppError";
 import { AppLoading } from "@/components/state/AppLoading";
 import { useLikeSnapshot } from "@/features/likes/likeStore";
 import type { AppErrorModel } from "@/lib/errors";
+import { useAppLanguage } from "@/localization/LanguageProvider";
 import { useBottomDock } from "@/navigation/bottomDock";
 import { feedSectionStyles as styles } from "@/screens/Home.styles";
 
@@ -48,6 +49,7 @@ export function FeedSection<Item extends { id: string | number }>({
   onMorePress,
   getLikeDisabled,
 }: Props<Item>) {
+  const { copy } = useAppLanguage();
   const dock = useBottomDock();
   const listRef = React.useRef<FlatList<Item> | null>(null);
 
@@ -78,13 +80,13 @@ export function FeedSection<Item extends { id: string | number }>({
             <AppError error={error} onRetry={error.canRetry ? onRefresh : undefined} />
           ) : null}
 
-          {loading && items.length === 0 ? <AppLoading /> : null}
+          {loading && items.length === 0 ? <AppLoading message={copy.feedLoading} /> : null}
 
           {!loading && items.length === 0 && !error ? (
             <AppEmpty
-              title="아직 글이 없어요"
-              description="다른 카테고리를 보거나 새로고침해 보세요."
-              primaryAction={{ label: "새로고침", onPress: onRefresh }}
+              title={copy.emptyFeed}
+              description={copy.emptyFeedDescription}
+              primaryAction={{ label: copy.refresh, onPress: onRefresh }}
             />
           ) : null}
         </View>

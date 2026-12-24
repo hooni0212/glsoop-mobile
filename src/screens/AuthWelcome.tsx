@@ -6,17 +6,20 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { buildAuthRoute } from "@/lib/authRedirect";
+import { useAppLanguage } from "@/localization/LanguageProvider";
+import { LanguageSwitch } from "@/localization/LanguageSwitch";
 import { tokens } from "@/theme/tokens";
 
 const glsoopIcon = require("../../assets/images/icon.png");
 const ONBOARDING_ITEMS = [
-  { icon: "sparkles-outline" as const, title: "추천", body: "반응과 새 글을 함께 반영해 다양한 글을 보여줘요." },
-  { icon: "people-outline" as const, title: "팔로잉", body: "좋아하는 작가의 글을 한곳에서 이어 읽어요." },
-  { icon: "bookmark-outline" as const, title: "저장", body: "다시 읽고 싶은 글은 폴더에 담아둘 수 있어요." },
-];
+  { icon: "sparkles-outline", title: "recommended", body: "welcomeRecommended" },
+  { icon: "people-outline", title: "following", body: "welcomeFollowing" },
+  { icon: "bookmark-outline", title: "save", body: "welcomeSave" },
+] as const;
 
 export default function AuthWelcome() {
   const router = useRouter();
+  const { copy } = useAppLanguage();
   const params = useLocalSearchParams<{ redirect?: string }>();
   const redirect = params?.redirect ? String(params.redirect) : undefined;
 
@@ -30,8 +33,8 @@ export default function AuthWelcome() {
           <View style={styles.logoFrame}>
             <Image source={glsoopIcon} style={styles.logoImage} contentFit="cover" transition={120} />
           </View>
-          <Text style={styles.title}>글숲</Text>
-          <Text style={styles.subtitle}>짧은 글을 읽고, 저장하고, 나만의 글을 남기는 공간</Text>
+          <Text style={styles.title}>{copy.brand}</Text>
+          <Text style={styles.subtitle}>{copy.welcomeSubtitle}</Text>
         </View>
 
         <View style={styles.onboardingList}>
@@ -41,8 +44,8 @@ export default function AuthWelcome() {
                 <Ionicons name={item.icon} size={19} color={tokens.colors.green700} />
               </View>
               <View style={styles.onboardingCopy}>
-                <Text style={styles.onboardingTitle}>{item.title}</Text>
-                <Text style={styles.onboardingBody}>{item.body}</Text>
+                <Text style={styles.onboardingTitle}>{copy[item.title]}</Text>
+                <Text style={styles.onboardingBody}>{copy[item.body]}</Text>
               </View>
             </View>
           ))}
@@ -55,7 +58,7 @@ export default function AuthWelcome() {
               style={({ pressed }) => [styles.primaryBtn, pressed && styles.primaryBtnPressed]}
               testID="auth-welcome-login-btn"
             >
-              <Text style={styles.primaryText}>로그인</Text>
+              <Text style={styles.primaryText}>{copy.login}</Text>
             </Pressable>
 
             <Pressable
@@ -63,10 +66,11 @@ export default function AuthWelcome() {
               style={({ pressed }) => [styles.secondaryBtn, pressed && styles.secondaryBtnPressed]}
               testID="auth-welcome-signup-btn"
             >
-              <Text style={styles.secondaryText}>회원가입</Text>
+              <Text style={styles.secondaryText}>{copy.signup}</Text>
             </Pressable>
           </View>
-          <Text style={styles.actionHint}>로그인하면 저장, 팔로잉, 성장 기록이 이어져요.</Text>
+          <Text style={styles.actionHint}>{copy.welcomeHint}</Text>
+          <LanguageSwitch />
         </View>
       </ScrollView>
     </SafeAreaView>

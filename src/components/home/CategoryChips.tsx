@@ -6,12 +6,14 @@ import { useKeyboardFocus } from "@/hooks/useKeyboardFocus";
 
 type Props<T extends string> = {
   categories: readonly T[];
+  getLabel: (category: T) => string;
   active: T;
   onChange: (next: T) => void;
 };
 
 export function CategoryChips<T extends string>({
   categories,
+  getLabel,
   active,
   onChange,
 }: Props<T>) {
@@ -21,7 +23,7 @@ export function CategoryChips<T extends string>({
         {categories.map((category) => (
           <CategoryChip
             key={category}
-            label={category}
+            label={getLabel(category)}
             active={category === active}
             onPress={() => onChange(category)}
           />

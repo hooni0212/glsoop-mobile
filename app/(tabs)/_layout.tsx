@@ -2,7 +2,9 @@ import { Tabs } from "expo-router";
 import React from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useAppLanguage } from "@/localization/LanguageProvider";
 import { TabsBar } from "@/navigation/TabsBar";
+import { TAB_META, TAB_ORDER } from "@/navigation/tabs.meta";
 import { getTabBarTotalHeight } from "@/navigation/tabs.styles";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
@@ -12,6 +14,7 @@ import { useReducedMotion } from "@/hooks/useReducedMotion";
  */
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
+  const { copy } = useAppLanguage();
   const reducedMotion = useReducedMotion();
   const tabBarHeight = getTabBarTotalHeight(insets.bottom);
 
@@ -36,10 +39,9 @@ export default function TabsLayout() {
       }}
       tabBar={(props) => <TabsBar {...props} />}
     >
-      <Tabs.Screen name="index" options={{ title: "오늘" }} />
-      <Tabs.Screen name="explore" options={{ title: "읽기" }} />
-      <Tabs.Screen name="book" options={{ title: "문집" }} />
-      <Tabs.Screen name="me" options={{ title: "나" }} />
+      {TAB_ORDER.map((name) => (
+        <Tabs.Screen key={name} name={name} options={{ title: copy[TAB_META[name].label] }} />
+      ))}
 
       {/* 기존 경로는 딥링크/내부 이동 호환을 위해 유지하되 하단 탭에서는 숨긴다. */}
       <Tabs.Screen name="bookmarks" options={{ href: null }} />
