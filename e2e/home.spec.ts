@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const AUTH_TOKEN_KEY = "glsoop_auth_token_v1";
 const PUBLIC_UGC_NOTICE_STORAGE_KEY = "glsoop.public_ugc_notice_ack";
@@ -15,6 +15,16 @@ const HOME_INTERACTION_POST = {
   user_liked: 0,
   user_bookmarked: 0,
 };
+
+async function expectKeyboardFocus(control: Locator) {
+  await expect(control).toBeFocused();
+  await expect
+    .poll(() => control.evaluate((element) => getComputedStyle(element).outlineWidth))
+    .toBe("2px");
+  await expect
+    .poll(() => control.evaluate((element) => getComputedStyle(element).outlineStyle))
+    .toBe("solid");
+}
 
 async function setAuthToken(page: Page, token: string) {
   const storagePayload = {
@@ -149,6 +159,31 @@ test.describe("오늘과 읽기 흐름", () => {
     await expect(page.getByTestId("fab-write")).toBeVisible();
   });
 
+  test("영어 UI 선택이 유지되고 작성한 글은 원문으로 표시된다", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.goto("/");
+
+    await page.getByRole("button", { name: "English" }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.getByText("A line for today")).toBeVisible();
+    await expect(page.getByText("오늘을 붙잡는 문장")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Write from today's prompt" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+    await page.reload();
+    await page.getByRole("tab", { name: "Read" }).click();
+    await expect(page.getByRole("button", { name: "For You" })).toBeVisible();
+    await page.getByRole("tab", { name: "My Book" }).click();
+    await expect(page.getByText("Recent writing")).toBeVisible();
+    await expect(page.getByText("여름 저녁의 기록")).toBeVisible();
+
+    await page.getByRole("tab", { name: "Today" }).click();
+    await page.getByRole("button", { name: "한국어" }).click();
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", "ko");
+    await expect(page.getByRole("tab", { name: "문집" })).toBeVisible();
+  });
+
   test("오늘의 글감에서 5분 쓰기를 시작한다", async ({ page }) => {
     await page.goto("/");
     await page.getByTestId("today-start-writing").click();
@@ -166,19 +201,54 @@ test.describe("오늘과 읽기 흐름", () => {
     await expect(page.getByTestId("today-start-writing")).toBeVisible();
   });
 
-  test("키보드로 핵심 행동을 탐색하면 포커스가 또렷하게 보인다", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.getByTestId("today-writing-prompt")).toBeVisible();
-
-    await page.keyboard.press("Tab");
-    await expect(page.getByRole("button", { name: "알림 열기" })).toBeFocused();
-
-    await page.keyboard.press("Tab");
+  test("글감 응답이 늦어도 준비된 화면의 키보드 순서와 언어 전환 포커스를 유지한다", async ({ page }, testInfo) => {
+    let releasePrompt!: () => void;
+    const promptResponse = new Promise<void>((resolve) => {
+      releasePrompt = resolve;
+    });
+    // The section renders before its async prompt button. Hold the response to
+    // exercise that loading state without relying on a fixed timeout.
+    await page.route("**/api/writing-events/**", async (route) => {
+      await promptResponse;
+      await route.fallback();
+    });
     const writeButton = page.getByTestId("today-start-writing");
-    await expect(writeButton).toBeFocused();
-    await expect
-      .poll(() => writeButton.evaluate((element) => getComputedStyle(element).outlineWidth))
-      .toBe("2px");
+    const languageSwitch = page.getByTestId("app-language-switch");
+
+    try {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto("/");
+      await expect(page.getByTestId("today-writing-prompt")).toBeVisible();
+      await expect(writeButton).toHaveCount(0);
+      releasePrompt();
+      // Keyboard input doesn't auto-wait for DOM readiness like locator.click().
+      await expect(writeButton).toBeVisible();
+
+      await page.keyboard.press("Tab");
+      await expectKeyboardFocus(page.getByRole("button", { name: "알림 열기" }));
+      await page.keyboard.press("Tab");
+      await expectKeyboardFocus(languageSwitch);
+      await page.keyboard.press("Tab");
+      await expectKeyboardFocus(writeButton);
+      await page.screenshot({ path: testInfo.outputPath("keyboard-write-focus-ko.png") });
+
+      await page.keyboard.press("Shift+Tab");
+      await expectKeyboardFocus(languageSwitch);
+      await page.keyboard.press("Space");
+      await expect(page.locator("html")).toHaveAttribute("lang", "en");
+      await expect(languageSwitch).toHaveAccessibleName("한국어");
+      await expectKeyboardFocus(languageSwitch);
+      await page.keyboard.press("Tab");
+      await expectKeyboardFocus(writeButton);
+      await expect(writeButton).toHaveAccessibleName("Write from today's prompt");
+      await page.screenshot({ path: testInfo.outputPath("keyboard-write-focus-en.png") });
+
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/\/write\?/);
+      expect(new URL(page.url()).searchParams.get("campaignPromptKey")).toBe("day-03");
+    } finally {
+      releasePrompt();
+    }
   });
 
   test("320px 화면에서도 오늘 지면이 가로로 넘치지 않는다", async ({ page }) => {

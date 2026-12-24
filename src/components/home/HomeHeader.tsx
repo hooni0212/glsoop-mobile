@@ -5,6 +5,7 @@ import { Pressable, View } from "react-native";
 import { homeHeaderStyles } from "@/screens/Home.styles";
 import { useKeyboardFocus } from "@/hooks/useKeyboardFocus";
 import { FolioHeader } from "@/components/editorial/FolioHeader";
+import { useAppLanguage } from "@/localization/LanguageProvider";
 import { tokens } from "@/theme/tokens";
 
 type Props = {
@@ -17,20 +18,21 @@ type Props = {
 };
 
 export function HomeHeader({
-  title = "글숲",
+  title,
   subtitle,
   onPressSearch,
   onPressNotifications,
   hasUnreadNotifications = false,
   showNotifications = false,
 }: Props) {
+  const { copy } = useAppLanguage();
   const searchFocus = useKeyboardFocus();
   const notificationsFocus = useKeyboardFocus();
 
   return (
     <View style={homeHeaderStyles.header}>
       <FolioHeader
-        title={title}
+        title={title ?? copy.brand}
         subtitle={subtitle}
         actions={
           <>
@@ -44,7 +46,7 @@ export function HomeHeader({
                 searchFocus.keyboardFocused && homeHeaderStyles.focused,
               ]}
               accessibilityRole="button"
-              accessibilityLabel="검색"
+              accessibilityLabel={copy.search}
             >
               <Ionicons
                 name="search-outline"
@@ -64,7 +66,7 @@ export function HomeHeader({
                   notificationsFocus.keyboardFocused && homeHeaderStyles.focused,
                 ]}
                 accessibilityRole="button"
-                accessibilityLabel="알림"
+                accessibilityLabel={copy.notifications}
                 accessibilityState={{ selected: hasUnreadNotifications }}
                 testID="home-notifications-btn"
               >

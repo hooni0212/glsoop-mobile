@@ -10,6 +10,7 @@ import { refreshNotificationUnreadCount } from "@/features/notifications/notific
 import { ToastProvider, useToast } from "@/feedback/ToastProvider";
 import { logger } from "@/lib/logger";
 import { PREVIEW_FONT_ASSETS, PREVIEW_FONT_FAMILY } from "@/lib/previewFonts";
+import { LanguageProvider, useAppLanguage } from "@/localization/LanguageProvider";
 import { usePushNotifications } from "@/lib/pushNotifications";
 import { BottomDockProvider } from "@/navigation/bottomDock";
 import { registerRootNavigationRef } from "@/navigation/rootNavigation";
@@ -32,9 +33,11 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-        <AuthProvider>
-          <RootLayoutContent />
-        </AuthProvider>
+        <LanguageProvider>
+          <AuthProvider>
+            <RootLayoutContent />
+          </AuthProvider>
+        </LanguageProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
@@ -43,11 +46,12 @@ export default function RootLayout() {
 function RootLayoutContent() {
   const navigationRef = useNavigationContainerRef();
   const { ready } = useAuth();
+  const { ready: languageReady } = useAppLanguage();
   const [fontsLoaded, fontLoadError] = useFonts(PREVIEW_FONT_ASSETS);
   const [layoutReady, setLayoutReady] = React.useState(false);
   const reducedMotion = useReducedMotion();
   const splashHiddenRef = React.useRef(false);
-  const bootReady = ready && (fontsLoaded || Boolean(fontLoadError));
+  const bootReady = ready && languageReady && (fontsLoaded || Boolean(fontLoadError));
 
   React.useEffect(() => registerRootNavigationRef(navigationRef), [navigationRef]);
 

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAuth } from "@/auth/AuthContext";
 import { buildAuthRoute } from "@/lib/authRedirect";
+import { useAppLanguage } from "@/localization/LanguageProvider";
 import * as haptics from "@/lib/haptics";
 import { COLORS, TAB_META, TAB_ORDER, type TabRouteName } from "./tabs.meta";
 import { createTabsStyles } from "./tabs.styles";
@@ -34,6 +35,7 @@ export function TabsBar(props: any /* BottomTabBarProps */) {
   const { state, navigation } = props;
 
   const { token } = useAuth();
+  const { copy } = useAppLanguage();
   const insets = useSafeAreaInsets();
   const writeFocus = useKeyboardFocus();
   const reducedMotion = useReducedMotion();
@@ -62,7 +64,7 @@ export function TabsBar(props: any /* BottomTabBarProps */) {
         {TAB_ORDER.slice(0, 2).map((name) => (
           <TabButton
             key={name}
-            label={TAB_META[name].label}
+            label={copy[TAB_META[name].label]}
             icon={TAB_META[name].icon}
             activeIcon={TAB_META[name].activeIcon}
             active={focusedRouteName === name}
@@ -88,7 +90,7 @@ export function TabsBar(props: any /* BottomTabBarProps */) {
             writeFocus.keyboardFocused && styles.focused,
           ]}
           accessibilityRole="button"
-          accessibilityLabel="글쓰기"
+          accessibilityLabel={copy.write}
           testID="fab-write"
         >
           <View style={styles.writeMark}>
@@ -100,7 +102,7 @@ export function TabsBar(props: any /* BottomTabBarProps */) {
         {TAB_ORDER.slice(2).map((name) => (
           <TabButton
             key={name}
-            label={TAB_META[name].label}
+            label={copy[TAB_META[name].label]}
             icon={TAB_META[name].icon}
             activeIcon={TAB_META[name].activeIcon}
             active={focusedRouteName === name}

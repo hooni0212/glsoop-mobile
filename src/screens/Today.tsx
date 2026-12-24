@@ -24,6 +24,8 @@ import { fetchWritingEventStatus } from "@/features/writingCampaign/writingEvent
 import { buildAuthRoute } from "@/lib/authRedirect";
 import * as haptics from "@/lib/haptics";
 import { trackNativeUxEvent } from "@/lib/nativeAnalytics";
+import { useAppLanguage } from "@/localization/LanguageProvider";
+import { LanguageSwitch } from "@/localization/LanguageSwitch";
 import { useBottomDock } from "@/navigation/bottomDock";
 import { listWriteDrafts, type WriteDraft } from "@/services/draftStorage";
 import {
@@ -38,6 +40,7 @@ import { FolioHeader } from "@/components/editorial/FolioHeader";
 
 export default function TodayScreen() {
   const { token } = useAuth();
+  const { copy, language } = useAppLanguage();
   const dock = useBottomDock();
   const [status, setStatus] = React.useState<DailyWritingCampaignStatus | null>(null);
   const [latestDraft, setLatestDraft] = React.useState<WriteDraft | null>(null);
@@ -122,31 +125,36 @@ export default function TodayScreen() {
         showsVerticalScrollIndicator={false}
       >
         <FolioHeader
-          title="글숲"
+          title={copy.brand}
           titleVariant="brand"
           actions={
-            <Pressable
-              {...notificationFocus.focusProps}
-              onPress={() => router.push("/notifications")}
-              style={({ pressed }) => [
-                styles.iconButton,
-                pressed && styles.pressed,
-                notificationFocus.keyboardFocused && styles.focused,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="알림 열기"
-            >
-              <Ionicons name="notifications-outline" size={22} color={tokens.colors.text} />
-            </Pressable>
+            <>
+              <Pressable
+                {...notificationFocus.focusProps}
+                onPress={() => router.push("/notifications")}
+                style={({ pressed }) => [
+                  styles.iconButton,
+                  pressed && styles.pressed,
+                  notificationFocus.keyboardFocused && styles.focused,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={copy.openNotifications}
+              >
+                <Ionicons name="notifications-outline" size={22} color={tokens.colors.text} />
+              </Pressable>
+              <LanguageSwitch />
+            </>
           }
         />
 
         <View style={styles.promptSection} testID="today-writing-prompt">
           <View style={styles.promptMetaRow}>
-            <Text style={styles.eyebrow}>{status?.promptLabel ?? "오늘의 글감"}</Text>
+            <Text style={styles.eyebrow}>
+              {language === "ko" ? status?.promptLabel ?? copy.todayPrompt : copy.todayPrompt}
+            </Text>
             {status ? (
               <Text style={styles.dayLabel}>
-                {status.scheduleMode === "recurring" ? status.localDateKey : `${status.prompt.day}일차`}
+                {status.scheduleMode === "recurring" ? status.localDateKey : copy.todayDay(status.prompt.day)}
               </Text>
             ) : null}
           </View>
@@ -159,7 +167,7 @@ export default function TodayScreen() {
             <>
               <View style={styles.promptMainRow}>
                 <Text style={styles.promptTitle}>
-                  {status?.prompt.title ?? "지금 마음에 오래 남아 있는 장면"}
+                  {status?.prompt.title ?? copy.fallbackPromptTitle}
                 </Text>
                 <Pressable
                   {...writeFocus.focusProps}
@@ -170,14 +178,14 @@ export default function TodayScreen() {
                     writeFocus.keyboardFocused && styles.focused,
                   ]}
                   accessibilityRole="button"
-                  accessibilityLabel="오늘의 글감으로 쓰기"
+                  accessibilityLabel={copy.writeWithPrompt}
                   testID="today-start-writing"
                 >
-                  <Text style={styles.writeLinkText}>써보기&nbsp; →</Text>
+                  <Text style={styles.writeLinkText}>{copy.tryWriting}&nbsp; →</Text>
                 </Pressable>
               </View>
               <Text style={styles.promptBody}>
-                {status?.prompt.body ?? "잘 쓰려고 애쓰지 말고, 떠오르는 문장부터 천천히 적어보세요."}
+                {status?.prompt.body ?? copy.fallbackPromptBody}
               </Text>
             </>
           )}
@@ -193,16 +201,16 @@ export default function TodayScreen() {
               draftFocus.keyboardFocused && styles.focused,
             ]}
             accessibilityRole="button"
-            accessibilityLabel="임시저장 글 이어쓰기"
+            accessibilityLabel={copy.resumeDraft}
             testID="today-resume-draft"
           >
             <View style={styles.draftIcon}>
               <Ionicons name="leaf-outline" size={20} color={tokens.colors.green700} />
             </View>
             <View style={styles.draftText}>
-              <Text style={styles.draftLabel}>이어 쓰기</Text>
+              <Text style={styles.draftLabel}>{copy.continueWriting}</Text>
               <Text style={styles.draftTitle} numberOfLines={1}>
-                {latestDraft.title.trim() || latestDraft.body.trim() || "제목 없는 글"}
+                {latestDraft.title.trim() || latestDraft.body.trim() || copy.untitled}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={tokens.colors.textFaint} />
@@ -210,14 +218,14 @@ export default function TodayScreen() {
         ) : null}
 
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionLabel}>오늘의 한 문장</Text>
+          <Text style={styles.sectionLabel}>{copy.todayReading}</Text>
           <Pressable
             {...readMoreFocus.focusProps}
             onPress={() => router.push("/(tabs)/explore" as never)}
             hitSlop={10}
             style={readMoreFocus.keyboardFocused && styles.focused}
           >
-            <Text style={styles.textButton}>더 읽기</Text>
+            <Text style={styles.textButton}>{copy.readMore}</Text>
           </Pressable>
         </View>
 
@@ -234,9 +242,9 @@ export default function TodayScreen() {
           ) : null}
           {!feed.loading && feed.items.length === 0 ? (
             <View style={styles.emptyReading}>
-              <Text style={styles.emptyReadingText}>새 문장을 고르고 있어요.</Text>
+              <Text style={styles.emptyReadingText}>{copy.emptyReading}</Text>
               <Pressable onPress={feed.refresh} hitSlop={10}>
-                <Text style={styles.textButton}>다시 불러오기</Text>
+                <Text style={styles.textButton}>{copy.reload}</Text>
               </Pressable>
             </View>
           ) : null}

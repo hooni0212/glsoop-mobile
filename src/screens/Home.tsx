@@ -32,6 +32,7 @@ import { type Post } from "@/types/post";
 import { blockUserById, pickSafetyReasons, reportPost } from "@/services/safetyService";
 import { hasCompletedAppOnboardingTour } from "@/onboarding/appOnboardingTourStorage";
 import { usePremiumStatus } from "@/hooks/usePremiumStatus";
+import { useAppLanguage } from "@/localization/LanguageProvider";
 import { isPremiumIapEnabled } from "@/lib/premiumFeatureFlags";
 import {
   canShowPremiumHomeDiscovery,
@@ -46,11 +47,12 @@ import {
   removePostFromBookmarkList,
 } from "@/services/bookmarkService";
 
-const CATEGORIES = ["추천", "팔로잉", "최신"] as const;
+const CATEGORIES = ["recommended", "following", "latest"] as const;
 type Category = (typeof CATEGORIES)[number];
 export default function Home() {
   const pathname = usePathname();
-  const [active, setActive] = useState<Category>("추천");
+  const { copy } = useAppLanguage();
+  const [active, setActive] = useState<Category>("recommended");
   const { showToast } = useToast();
   const { token, signOut } = useAuth();
   const unreadNotificationCount = useNotificationUnreadCount();
@@ -68,8 +70,8 @@ export default function Home() {
   );
 
   const query = useMemo(() => {
-    if (active === "최신") return { limit: 10, sort: "latest" as const };
-    if (active === "팔로잉") {
+    if (active === "latest") return { limit: 10, sort: "latest" as const };
+    if (active === "following") {
       return { limit: 10, sort: "latest" as const, type: "following" as const };
     }
     return { limit: 10, sort: "recommended" as const };
@@ -140,14 +142,14 @@ export default function Home() {
   const changeCategory = React.useCallback(
     (next: Category) => {
       if (next === active) return;
-      if (next === "팔로잉" && !token) {
-        promptAuthForAction("팔로잉 피드는 로그인 후 볼 수 있어요.");
+      if (next === "following" && !token) {
+        promptAuthForAction(copy.followLoginRequired);
         return;
       }
       haptics.selection();
       setActive(next);
     },
-    [active, promptAuthForAction, token]
+    [active, copy.followLoginRequired, promptAuthForAction, token]
   );
 
   const handleAuthError = React.useCallback(async () => {
@@ -401,8 +403,8 @@ export default function Home() {
   return (
     <SafeAreaView style={homeScreenStyles.safe} edges={["top"]}>
       <HomeHeader
-        title="읽기"
-        subtitle="마음에 오래 남을 문장을 천천히 골라보세요"
+        title={copy.read}
+        subtitle={copy.readSubtitle}
         onPressSearch={() => {
           haptics.selection();
           blurActiveElementBeforeRouteChange();
@@ -415,6 +417,7 @@ export default function Home() {
 
       <CategoryChips
         categories={CATEGORIES}
+        getLabel={(category) => copy[category]}
         active={active}
         onChange={changeCategory}
       />
