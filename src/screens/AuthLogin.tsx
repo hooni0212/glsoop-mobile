@@ -57,6 +57,7 @@ export default function AuthLogin() {
 
   const [email, setEmail] = React.useState("");
   const [pw, setPw] = React.useState("");
+  const passwordInputRef = React.useRef<TextInput>(null);
   const [busy, setBusy] = React.useState(false);
   const [message, setMessage] = React.useState<string | null>(null);
   const [error, setError] = React.useState<ReturnType<typeof normalizeApiError> | null>(null);
@@ -203,11 +204,15 @@ export default function AuthLogin() {
                   autoComplete="email"
                   textContentType="emailAddress"
                   returnKeyType="next"
+                  // Keep the native keyboard open while advancing to the password.
+                  blurOnSubmit={false}
+                  onSubmitEditing={() => passwordInputRef.current?.focus()}
                   style={styles.input}
                   editable={!busy && !reactivationBusy}
                   testID="login-email-input"
                 />
                 <TextInput
+                  ref={passwordInputRef}
                   value={pw}
                   onChangeText={setPw}
                   placeholder={copy.password}

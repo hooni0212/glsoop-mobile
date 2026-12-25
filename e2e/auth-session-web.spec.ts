@@ -89,6 +89,8 @@ test.describe("웹 인증 세션 유지", () => {
     await expect(page.getByTestId("auth-login-screen")).toBeVisible();
 
     await page.getByTestId("login-email-input").fill("user@example.com");
+    await page.getByTestId("login-email-input").press("Enter");
+    await expect(page.getByTestId("login-password-input")).toBeFocused();
     await page.getByTestId("login-password-input").fill("StrongPass123!");
     await page.getByTestId("login-submit-btn").click();
 
