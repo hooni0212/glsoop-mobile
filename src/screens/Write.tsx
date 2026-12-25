@@ -5,7 +5,6 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
   Pressable,
   ScrollView,
   Text,
@@ -13,6 +12,8 @@ import {
   View,
   Modal,
 } from "react-native";
+// Apply Android edge-to-edge insets as well as the iOS safe area.
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import { WriteActionBar } from "@/components/write/WriteActionBar";
 import { WriteBackgroundSection } from "@/components/write/WriteBackgroundSection";

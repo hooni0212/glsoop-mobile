@@ -1,5 +1,6 @@
 import React from "react";
 import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
 import { getLoadedFonts, useFonts } from "expo-font";
 import { AuthGate } from "@/auth/AuthGate";
 import { AuthProvider, useAuth } from "@/auth/AuthContext";
@@ -81,6 +82,8 @@ function RootLayoutContent() {
 
   return (
     <View style={styles.root} onLayout={() => setLayoutReady(true)}>
+      {/* Paper surfaces stay light even when the device uses dark appearance. */}
+      <StatusBar style="dark" />
       <BottomDockProvider>
         <ToastProvider>
           <NotificationBridge navigationReady={bootReady} />
