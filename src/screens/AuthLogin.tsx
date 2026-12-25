@@ -22,6 +22,8 @@ import { apiPost } from "@/lib/api";
 import { COOKIE_SESSION_TOKEN } from "@/lib/authToken";
 import { formatKstDateTime } from "@/lib/dateTime";
 import { ApiError, normalizeApiError } from "@/lib/errors";
+import { useAppLanguage } from "@/localization/LanguageProvider";
+import { LanguageSwitch } from "@/localization/LanguageSwitch";
 import { navigateFromAppRoot } from "@/navigation/rootNavigation";
 import { tokens } from "@/theme/tokens";
 
@@ -48,12 +50,14 @@ function formatReactivationDeadline(iso?: string | null) {
 
 export default function AuthLogin() {
   const router = useRouter();
+  const { copy } = useAppLanguage();
   const params = useLocalSearchParams<{ redirect?: string }>();
   const { signIn } = useAuth();
   const redirect = params?.redirect ? String(params.redirect) : undefined;
 
   const [email, setEmail] = React.useState("");
   const [pw, setPw] = React.useState("");
+  const passwordInputRef = React.useRef<TextInput>(null);
   const [busy, setBusy] = React.useState(false);
   const [message, setMessage] = React.useState<string | null>(null);
   const [error, setError] = React.useState<ReturnType<typeof normalizeApiError> | null>(null);
@@ -66,7 +70,7 @@ export default function AuthLogin() {
     const nextAuthToken =
       Platform.OS === "web" ? COOKIE_SESSION_TOKEN : extractAuthToken(res);
     if (!nextAuthToken) {
-      setMessage("로그인 응답에 네이티브 인증 토큰이 없어요. 서버 로그인 응답 형식을 확인해 주세요.");
+      setMessage(copy.missingAuthToken);
       return;
     }
 
@@ -88,7 +92,7 @@ export default function AuthLogin() {
       });
       if (!res?.ok) {
         setPendingReactivation(null);
-        setMessage(res?.message || "계정 재활성화에 실패했어요.");
+        setMessage(res?.message || copy.reactivateFailed);
         return;
       }
 
@@ -98,7 +102,7 @@ export default function AuthLogin() {
       const rawMessage = e instanceof Error ? e.message : "";
       if (e instanceof ApiError && e.status && e.status < 500) {
         setPendingReactivation(null);
-        setMessage(rawMessage || "계정 재활성화에 실패했어요.");
+        setMessage(rawMessage || copy.reactivateFailed);
         return;
       }
       setPendingReactivation(null);
@@ -116,20 +120,17 @@ export default function AuthLogin() {
     try {
       const res = await apiPost<LoginResponse>("/api/login", { email, pw });
       if (!res?.ok) {
-        setMessage(res?.message || "로그인에 실패했어요.");
+        setMessage(res?.message || copy.loginFailed);
         return;
       }
       if (res?.reactivation_required) {
         setPendingReactivation({
           email,
           pw,
-          message:
-            res.message || "비활성화된 계정입니다. 다시 활성화할지 한 번 더 확인해주세요.",
+          message: res.message || copy.reactivateRequired,
           scheduledPurgeAt: res.scheduled_purge_at ?? null,
         });
-        setMessage(
-          res.message || "비활성화된 계정입니다. 다시 활성화할지 한 번 더 확인해주세요."
-        );
+        setMessage(res.message || copy.reactivateRequired);
         return;
       }
 
@@ -137,7 +138,7 @@ export default function AuthLogin() {
     } catch (e) {
       const rawMessage = e instanceof Error ? e.message : "";
       if (e instanceof ApiError && e.status && e.status < 500) {
-        setMessage(rawMessage || "로그인에 실패했어요.");
+        setMessage(rawMessage || copy.loginFailed);
         return;
       }
       setError(normalizeApiError(e));
@@ -160,9 +161,15 @@ export default function AuthLogin() {
         >
           <View style={styles.container}>
             <View style={styles.headerRow}>
-              <Pressable onPress={() => router.back()} style={styles.backBtn}>
+              <Pressable
+                onPress={() => router.back()}
+                style={styles.backBtn}
+                accessibilityRole="button"
+                accessibilityLabel={copy.back}
+              >
                 <Text style={styles.backText}>←</Text>
               </Pressable>
+              <LanguageSwitch />
               <View style={styles.headerSpacer} />
             </View>
 
@@ -175,8 +182,8 @@ export default function AuthLogin() {
                   transition={120}
                 />
               </View>
-              <Text style={styles.h1}>로그인</Text>
-              <Text style={styles.sub}>저장한 글과 팔로잉 피드를 이어서 볼 수 있어요.</Text>
+              <Text style={styles.h1}>{copy.login}</Text>
+              <Text style={styles.sub}>{copy.loginSubtitle}</Text>
             </View>
 
             <View style={styles.panel}>
@@ -190,21 +197,25 @@ export default function AuthLogin() {
                 <TextInput
                   value={email}
                   onChangeText={setEmail}
-                  placeholder="이메일"
+                  placeholder={copy.email}
                   placeholderTextColor={tokens.colors.inputPlaceholder}
                   autoCapitalize="none"
                   keyboardType="email-address"
                   autoComplete="email"
                   textContentType="emailAddress"
                   returnKeyType="next"
+                  // Keep the native keyboard open while advancing to the password.
+                  blurOnSubmit={false}
+                  onSubmitEditing={() => passwordInputRef.current?.focus()}
                   style={styles.input}
                   editable={!busy && !reactivationBusy}
                   testID="login-email-input"
                 />
                 <TextInput
+                  ref={passwordInputRef}
                   value={pw}
                   onChangeText={setPw}
-                  placeholder="비밀번호"
+                  placeholder={copy.password}
                   placeholderTextColor={tokens.colors.inputPlaceholder}
                   secureTextEntry
                   autoComplete="password"
@@ -230,7 +241,7 @@ export default function AuthLogin() {
                     pressed && !busy && styles.primaryBtnPressed,
                   ]}
                 >
-                  <Text style={styles.primaryBtnText}>{busy ? "로그인 중..." : "로그인"}</Text>
+                  <Text style={styles.primaryBtnText}>{busy ? copy.loggingIn : copy.login}</Text>
                 </Pressable>
 
                 {message ? <Text style={styles.helper}>{message}</Text> : null}
@@ -240,14 +251,14 @@ export default function AuthLogin() {
                     onPress={() => router.push(buildAuthRoute("/(auth)/forgot-password", redirect))}
                     style={styles.linkButton}
                   >
-                    <Text style={styles.link}>비밀번호를 잊으셨나요?</Text>
+                    <Text style={styles.link}>{copy.forgotPassword}</Text>
                   </Pressable>
 
                   <Pressable
                     onPress={() => router.push(buildAuthRoute("/(auth)/signup", redirect))}
                     style={styles.linkButton}
                   >
-                    <Text style={styles.link}>회원가입</Text>
+                    <Text style={styles.link}>{copy.signup}</Text>
                   </Pressable>
                 </View>
               </View>
@@ -259,17 +270,16 @@ export default function AuthLogin() {
       <Modal transparent visible={!!pendingReactivation} animationType="fade">
         <View style={styles.modalOverlay} testID="login-reactivation-modal">
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>계정 다시 활성화</Text>
+            <Text style={styles.modalTitle}>{copy.reactivate}</Text>
             <Text style={styles.modalDescription}>
-              계속 진행하면 계정이 다시 활성화되고 로그인됩니다.
+              {copy.reactivateDescription}
             </Text>
             <Text style={styles.modalMessage}>
-              {pendingReactivation?.message ||
-                "비활성화된 계정입니다. 다시 활성화할지 한 번 더 확인해주세요."}
+              {pendingReactivation?.message || copy.reactivateRequired}
             </Text>
             {pendingReactivation?.scheduledPurgeAt ? (
               <Text style={styles.modalMeta}>
-                예정 삭제 시각: {formatReactivationDeadline(pendingReactivation.scheduledPurgeAt)}
+                {copy.scheduledDeletion(formatReactivationDeadline(pendingReactivation.scheduledPurgeAt))}
               </Text>
             ) : null}
 
@@ -278,13 +288,13 @@ export default function AuthLogin() {
                 onPress={() => {
                   if (reactivationBusy) return;
                   setPendingReactivation(null);
-                  setMessage("계정 재활성화는 아직 진행되지 않았습니다.");
+                  setMessage(copy.reactivateCancelled);
                 }}
                 style={[styles.modalBtn, styles.modalBtnCancel]}
                 disabled={reactivationBusy}
                 testID="login-reactivation-cancel-btn"
               >
-                <Text style={[styles.modalBtnText, styles.modalBtnTextCancel]}>취소</Text>
+                <Text style={[styles.modalBtnText, styles.modalBtnTextCancel]}>{copy.cancel}</Text>
               </Pressable>
 
               <Pressable
@@ -294,7 +304,7 @@ export default function AuthLogin() {
                 testID="login-reactivation-continue-btn"
               >
                 <Text style={[styles.modalBtnText, styles.modalBtnTextPrimary]}>
-                  {reactivationBusy ? "다시 활성화 중..." : "계속 진행"}
+                  {reactivationBusy ? copy.reactivating : copy.reactivateContinue}
                 </Text>
               </Pressable>
             </View>

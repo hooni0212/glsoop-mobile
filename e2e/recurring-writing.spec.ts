@@ -51,6 +51,15 @@ test("새 순환의 날짜와 글감을 보여주고 서버의 글쓰기 경로�
   await expect(card).not.toContainText("일차");
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   await page.screenshot({ path: testInfo.outputPath("recurring-today.png") });
+
+  // Localization must retain the server's recurring date rather than regress
+  // to the fixed campaign day label when the preview is integrated with dev.
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(card).toContainText("2027-01-18");
+  await expect(card).toContainText("오늘 남겨 두고 싶은 장면");
+  await expect(card).not.toContainText("Day 1");
+  await page.screenshot({ path: testInfo.outputPath("recurring-today-en.png") });
   await page.getByTestId("today-start-writing").click();
   await expect(page).toHaveURL(/campaignPromptKey=everyday-v1-remaining-scene/);
 });

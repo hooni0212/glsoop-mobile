@@ -9,11 +9,11 @@ export type TabRouteName = (typeof TAB_ORDER)[number];
 export type IoniconName = ComponentProps<typeof Ionicons>["name"];
 
 export const TAB_META = {
-  index: { label: "오늘", icon: "today-outline" as const, activeIcon: "today" as const },
-  explore: { label: "읽기", icon: "library-outline" as const, activeIcon: "library" as const },
-  book: { label: "문집", icon: "book-outline" as const, activeIcon: "book" as const },
-  me: { label: "나", icon: "person-outline" as const, activeIcon: "person" as const },
-} satisfies Record<TabRouteName, { label: string; icon: IoniconName; activeIcon: IoniconName }>;
+  index: { label: "today", icon: "today-outline" as const, activeIcon: "today" as const },
+  explore: { label: "read", icon: "library-outline" as const, activeIcon: "library" as const },
+  book: { label: "book", icon: "book-outline" as const, activeIcon: "book" as const },
+  me: { label: "me", icon: "person-outline" as const, activeIcon: "person" as const },
+} as const satisfies Record<TabRouteName, { label: string; icon: IoniconName; activeIcon: IoniconName }>;
 
 export const COLORS = {
   active: tokens.colors.green700,

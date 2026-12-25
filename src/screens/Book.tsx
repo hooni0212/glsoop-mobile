@@ -12,6 +12,7 @@ import { useAuthorPosts } from "@/features/users/useAuthorPosts";
 import { apiGet } from "@/lib/api";
 import { normalizeApiError } from "@/lib/errors";
 import { trackNativeUxEvent } from "@/lib/nativeAnalytics";
+import { useAppLanguage } from "@/localization/LanguageProvider";
 import { useBottomDock } from "@/navigation/bottomDock";
 import { listWriteDrafts, type WriteDraft } from "@/services/draftStorage";
 import { tokens } from "@/theme/tokens";
@@ -22,6 +23,7 @@ import { FolioHeader } from "@/components/editorial/FolioHeader";
 
 export default function BookScreen() {
   const dock = useBottomDock();
+  const { copy } = useAppLanguage();
   const [me, setMe] = React.useState<MeResponse | null>(null);
   const [drafts, setDrafts] = React.useState<WriteDraft[]>([]);
   const [loadingMe, setLoadingMe] = React.useState(true);
@@ -55,7 +57,7 @@ export default function BookScreen() {
   if (loadingMe && !me) {
     return (
       <SafeAreaView style={styles.safe}>
-        <View style={styles.center}><AppLoading message="나의 문집을 펼치는 중..." /></View>
+        <View style={styles.center}><AppLoading message={copy.bookLoading} /></View>
       </SafeAreaView>
     );
   }
@@ -77,51 +79,51 @@ export default function BookScreen() {
         showsVerticalScrollIndicator={false}
       >
         <FolioHeader
-          title="문집"
-          subtitle="쓰다 만 문장부터 완성한 글까지, 시간이 쌓인 모습을 봅니다"
+          title={copy.book}
+          subtitle={copy.bookSubtitle}
         />
 
         <View style={styles.summary}>
-          <SummaryCell value={posts.items.length} label="쓴 글" />
+          <SummaryCell value={posts.items.length} label={copy.written} />
           <View style={styles.summaryDivider} />
-          <SummaryCell value={drafts.length} label="쓰는 중" />
+          <SummaryCell value={drafts.length} label={copy.inProgress} />
           <View style={styles.summaryDivider} />
-          <SummaryCell value={me?.streak_days ?? 0} label="이어 쓴 날" />
+          <SummaryCell value={me?.streak_days ?? 0} label={copy.streak} />
         </View>
 
         <View style={styles.actionGrid}>
           <BookAction
             icon="document-text-outline"
-            title="임시저장"
-            description={drafts.length > 0 ? `${drafts.length}편을 이어 쓸 수 있어요` : "새 글을 시작해 보세요"}
+            title={copy.drafts}
+            description={drafts.length > 0 ? copy.draftsToResume(drafts.length) : copy.startWriting}
             onPress={() => router.push(drafts.length > 0 ? "/write-drafts" : "/write")}
           />
           <BookAction
             icon="bookmark-outline"
-            title="모아둔 문장"
-            description="다시 읽고 싶은 글과 문장"
+            title={copy.savedWriting}
+            description={copy.savedWritingDescription}
             onPress={() => router.push("/(tabs)/bookmarks")}
           />
         </View>
 
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>최근에 쓴 글</Text>
+          <Text style={styles.sectionTitle}>{copy.recentWriting}</Text>
           <Pressable onPress={() => router.push("/(tabs)/me")} hitSlop={10}>
-            <Text style={styles.textButton}>전체 보기</Text>
+            <Text style={styles.textButton}>{copy.viewAll}</Text>
           </Pressable>
         </View>
 
-        {posts.loading && posts.items.length === 0 ? <AppLoading message="글을 정리하는 중..." /> : null}
+        {posts.loading && posts.items.length === 0 ? <AppLoading message={copy.recentWritingLoading} /> : null}
         {posts.error && posts.items.length === 0 ? (
           <AppError error={posts.error} onRetry={posts.error.canRetry ? posts.refresh : undefined} />
         ) : null}
         {!posts.loading && !posts.error && posts.items.length === 0 ? (
           <View style={styles.empty}>
             <Ionicons name="book-outline" size={28} color={tokens.colors.green700} />
-            <Text style={styles.emptyTitle}>첫 페이지가 비어 있어요</Text>
-            <Text style={styles.emptyCopy}>오늘의 글감으로 한 문장을 남기면 문집이 시작돼요.</Text>
+            <Text style={styles.emptyTitle}>{copy.emptyBookTitle}</Text>
+            <Text style={styles.emptyCopy}>{copy.emptyBookDescription}</Text>
             <Pressable onPress={() => router.push("/write")} style={styles.emptyButton}>
-              <Text style={styles.emptyButtonText}>첫 글 쓰기</Text>
+              <Text style={styles.emptyButtonText}>{copy.writeFirstPiece}</Text>
             </Pressable>
           </View>
         ) : null}
@@ -133,12 +135,12 @@ export default function BookScreen() {
               onPress={() => router.push(`/posts/${post.id}`)}
               style={({ pressed }) => [styles.postRow, pressed && styles.pressed]}
               accessibilityRole="button"
-              accessibilityLabel={`글 열기: ${post.title || "제목 없는 글"}`}
+              accessibilityLabel={copy.openWriting(post.title || copy.untitled)}
             >
               <Text style={styles.postNumber}>{String(index + 1).padStart(2, "0")}</Text>
               <View style={styles.postText}>
-                <Text style={styles.postTitle} numberOfLines={1}>{post.title || "제목 없는 글"}</Text>
-                <Text style={styles.postExcerpt} numberOfLines={2}>{post.excerpt || "작성한 문장을 다시 읽어보세요."}</Text>
+                <Text style={styles.postTitle} numberOfLines={1}>{post.title || copy.untitled}</Text>
+                <Text style={styles.postExcerpt} numberOfLines={2}>{post.excerpt || copy.revisitWriting}</Text>
               </View>
               <Ionicons name="chevron-forward" size={17} color={tokens.colors.textFaint} />
             </Pressable>
@@ -151,8 +153,8 @@ export default function BookScreen() {
         >
           <Ionicons name="calendar-outline" size={20} color={tokens.colors.green700} />
           <View style={styles.growthText}>
-            <Text style={styles.growthTitle}>나의 글쓰기 기록</Text>
-            <Text style={styles.growthCopy}>달력과 이어 쓴 날을 확인해요</Text>
+            <Text style={styles.growthTitle}>{copy.writingHistory}</Text>
+            <Text style={styles.growthCopy}>{copy.writingHistoryDescription}</Text>
           </View>
           <Ionicons name="chevron-forward" size={17} color={tokens.colors.textFaint} />
         </Pressable>
